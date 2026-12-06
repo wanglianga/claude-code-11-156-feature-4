@@ -1,17 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from './Canvas';
 import { Inspector } from './Inspector';
 import { StepPanel } from './StepPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { BenchmarkPanel } from './BenchmarkPanel';
+import { ReachPanel } from './ReachPanel';
 import { useLab } from './useLab';
-import { EXAMPLES } from '../core/examples';
+import { useReach } from './useReach';
+import { EXAMPLES, REACH_EXAMPLES } from '../core/examples';
 
 export default function App() {
   const lab = useLab();
   const [connectMode, setConnectMode] = useState(false);
   const [publishMsg, setPublishMsg] = useState<string[] | null>(null);
-  const [tab, setTab] = useState<'run' | 'bench'>('run');
+  const [tab, setTab] = useState<'run' | 'reach' | 'bench'>('run');
+
+  // 可达查询用已提交定义；源定义或容量变化后查询仍冻结在快照，但界面会提示
+  const committedRef = useRef(lab.committed);
+  committedRef.current = lab.committed;
+  const reach = useReach(() => committedRef.current);
+  // 冻结快照与当前已提交定义不同 → 源网已变化；旧路线仍只在快照上回放
+  const reachSourceDirty = reach.run
+    ? JSON.stringify(reach.run.net.snapshot.def) !== JSON.stringify(lab.committed)
+    : false;
 
   const enabledIds = useMemo(() => {
     const set = new Set<string>();
@@ -96,6 +107,7 @@ export default function App() {
 
       <div className="tabs">
         <button className={`tab ${tab === 'run' ? 'active' : ''}`} onClick={() => setTab('run')}>运行台</button>
+        <button className={`tab ${tab === 'reach' ? 'active' : ''}`} onClick={() => setTab('reach')}>可达查询</button>
         <button className={`tab ${tab === 'bench' ? 'active' : ''}`} onClick={() => setTab('bench')}>执行器基准</button>
       </div>
 
@@ -121,6 +133,21 @@ export default function App() {
             <StepPanel lab={lab} />
             <HistoryPanel lab={lab} />
           </aside>
+        </div>
+      ) : tab === 'reach' ? (
+        <div className="reach-area">
+          <div className="toolbar">
+            <span className="tool-group">
+              可达示例：
+              {REACH_EXAMPLES.map((ex) => (
+                <button key={ex.key} className="btn small" onClick={() => { lab.loadExample(ex.build()); setConnectMode(false); }}>
+                  {ex.title}
+                </button>
+              ))}
+            </span>
+            <span className="muted small">载入后在其上设置完整目标，再切回本页开始查询。</span>
+          </div>
+          <ReachPanel lab={lab} reach={reach} sourceDirty={reachSourceDirty} />
         </div>
       ) : (
         <div className="bench-area">

@@ -141,3 +141,36 @@ button { font-family: inherit; }
   .main-grid { grid-template-columns: 1fr; }
   .side { max-height: none; }
 }
+
+/* 可达查询 */
+.reach-area { display: flex; flex-direction: column; gap: 8px; }
+.reach-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 12px; align-items: start; }
+.reach-left, .reach-right { display: flex; flex-direction: column; gap: 12px; }
+.reach-right { max-height: calc(100vh - 200px); overflow-y: auto; }
+.goal-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.goal-list input { width: 72px; }
+.marking-list { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 3px;
+  max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fafbfd; }
+.marking-list li { font-variant-numeric: tabular-nums; }
+.layer-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.layer-table { min-width: 0; }
+.witness-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: #fafbfd;
+  display: flex; flex-direction: column; gap: 4px; }
+.verify-list { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px;
+  max-height: 320px; overflow-y: auto; }
+.verify-list li { border-left: 3px solid var(--line); padding-left: 8px; }
+.verify-list .muted { font-variant-numeric: tabular-nums; }
+.ok-text { color: var(--ok); }
+.bad-text { color: var(--bad); }
+.stat-label { text-align: left; }
+.reach-stats { color: var(--muted); }
+
+@media (max-width: 1080px) {
+  .reach-grid { grid-template-columns: 1fr; }
+  .reach-right { max-height: none; }
+  .layer-cols { grid-template-columns: 1fr; }
+}
+
+.evidence-box { margin-top: 6px; border: 1px dashed var(--line); border-radius: 8px; padding: 8px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+.evidence-title { margin-top: 6px; font-weight: 600; color: var(--muted); }
+.evidence-box .verify-list { max-height: 200px; }

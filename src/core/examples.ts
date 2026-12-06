@@ -78,3 +78,68 @@ export const EXAMPLES: Array<{ key: string; title: string; build: () => NetDefin
   { key: 'pc', title: '生产者/消费者', build: producerConsumerExample },
   { key: 'selfloop', title: '净零自环', build: selfLoopExample },
 ];
+
+/* ------------------------------------------------------------------ */
+/* 可达查询示例（≤12 库所、容量 ≤5 的基础普通网）                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 分叉 10 支：初态 src 只有 1 枚标记，10 条变迁各自消耗它、分别把标记
+ * 送入 q1..q9 / q10；只有 q10 能再发一步进目标 g。其余 9 支都是死胡同。
+ * 正向会先铺开 10 个并列状态，唯一离目标近的分支要多走一步；
+ * 双向从 g 反推立刻得到 q10，两次前向层即可相遇。
+ */
+export function reachFork10Example(): NetDefinition {
+  const nodes: NetNode[] = [
+    P('src', '起点 1/1', 80, 300, 1, 1),
+    P('q10', '支路10', 980, 90, 0, 1),
+    P('g', '目标 G', 1120, 90, 0, 1),
+  ];
+  const arcs: Arc[] = [A('src', 't10a'), A('t10a', 'q10'), A('q10', 't10b'), A('t10b', 'g')];
+  const transitions: NetNode[] = [T('t10a', '分支10 进 q10', 560, 90), T('t10b', 'q10→G', 1050, 20)];
+  for (let i = 1; i <= 9; i++) {
+    nodes.push(P(`q${i}`, `支路${i}`, 120 + i * 82, 520, 0, 1));
+    transitions.push(T(`t${i}`, `分支${i}`, 150 + i * 70, 430));
+    arcs.push(A('src', `t${i}`), A(`t${i}`, `q${i}`));
+  }
+  nodes.push(...transitions);
+  return def('可达示例：分叉 10 支仅一支进目标', nodes, arcs);
+}
+
+/**
+ * 目标有多条来自初态不可达区域的前驱：a1..a4 都能一步到 g，
+ * 但它们只由 b1..b4 产生，而 b1..b4 没有任何输入、初态又为空。
+ * 反向会从 g 生成 4 个 a 前驱（第 1 层）与 4 个 b 前驱（第 2 层）——初态根本到不了，
+ * 完整展开后才确认与正向访问表无交集、判不可达。前向仅有孤立的 s，不会触及这些标记。
+ */
+export function reachUnreachableExample(): NetDefinition {
+  const nodes: NetNode[] = [P('s', '起点 1/1', 90, 300, 1, 1), P('g', '目标 G', 1120, 300, 0, 1)];
+  const arcs: Arc[] = [];
+  for (let i = 1; i <= 4; i++) {
+    nodes.push(P(`a${i}`, `前驱 a${i}`, 300 + i * 110, 140, 0, 1));
+    nodes.push(P(`b${i}`, `上游 b${i}`, 300 + i * 110, 520, 0, 1));
+    nodes.push(T(`ti${i}`, `a${i}→G`, 700 + i * 90, 220));
+    nodes.push(T(`seed${i}`, `b${i}→a${i}`, 300 + i * 110, 330));
+    arcs.push(A(`a${i}`, `ti${i}`), A(`ti${i}`, 'g'), A(`b${i}`, `seed${i}`), A(`seed${i}`, `a${i}`));
+  }
+  return def('可达示例：多个不可达前驱', nodes, arcs);
+}
+
+/**
+ * 反边拒绝小反例：1 库所 cap1、变迁 Pre=2 Post=1、目标 0。
+ * 代数逆推 m前 = 0 − 1 + 2 = 1，但 1 不够消费 Pre=2，必须拒绝这条反边。
+ * 正向也因 Pre=2 > m=1 无法发射，最终不可达。
+ */
+export function reachReverseRejectExample(): NetDefinition {
+  return def(
+    '可达示例：反边拒绝（Pre 不足）',
+    [P('p', 'P（1/1，需 2 才能发）', 360, 180, 1, 1), T('t', 'T：Pre 2 / Post 1', 360, 320)],
+    [A('p', 't', 2), A('t', 'p', 1)],
+  );
+}
+
+export const REACH_EXAMPLES: Array<{ key: string; title: string; build: () => NetDefinition }> = [
+  { key: 'reach-fork10', title: '分叉 10 支', build: reachFork10Example },
+  { key: 'reach-unreachable', title: '不可达前驱', build: reachUnreachableExample },
+  { key: 'reach-reject', title: '反边拒绝', build: reachReverseRejectExample },
+];
